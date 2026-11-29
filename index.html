@@ -1,10 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
-content="width=device-width, initial-scale=1.0">
-<title>FB AI 智慧字幕 V6</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FB AI 智慧字幕 V6.1</title>
 
 <style>
 * {
@@ -13,10 +13,11 @@ content="width=device-width, initial-scale=1.0">
 
 body {
   margin: 0;
-  padding: 15px;
-  background: #10141c;
-  color: white;
-  font-family: Arial, sans-serif;
+  padding: 18px;
+  background: #101114;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont,
+    Arial, sans-serif;
 }
 
 main {
@@ -25,34 +26,35 @@ main {
 }
 
 h2 {
-  margin: 10px 0 20px;
+  margin: 12px 0 22px;
 }
 
 .panel {
-  background: #202733;
-  padding: 15px;
-  border-radius: 14px;
-  margin-bottom: 15px;
+  background: #202228;
+  padding: 16px;
+  border-radius: 16px;
+  margin-bottom: 16px;
 }
 
 input, select, button {
   width: 100%;
-  padding: 13px;
+  padding: 14px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   font-size: 16px;
   margin: 6px 0;
 }
 
 input, select {
-  background: #343d4c;
+  background: #363941;
   color: white;
 }
 
 button {
-  background: #2878ed;
+  background: #3978f6;
   color: white;
   font-weight: bold;
+  cursor: pointer;
 }
 
 button:disabled {
@@ -61,59 +63,68 @@ button:disabled {
 
 video {
   width: 100%;
-  max-height: 65vh;
+  max-height: 70vh;
   background: black;
   border-radius: 10px;
+  object-fit: contain;
 }
 
 #player {
   background: black;
   border-radius: 12px;
-  overflow: hidden;
 }
 
-#captions {
-  background: black;
-  text-align: center;
+#player.full {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: 0;
   padding: 12px;
+}
+
+#player.full video {
+  max-height: 75vh;
+}
+
+#subtitle {
   min-height: 85px;
-  font-size: 22px;
+  padding: 12px;
+  text-align: center;
+  background: #080808;
   line-height: 1.5;
-  white-space: pre-wrap;
 }
 
-#voiceZh {
-  color: #ffdc55;
-}
-
-#ocrZh {
-  color: #7cff9b;
+.zh {
+  color: #ffdf40;
+  font-size: var(--size, 23px);
+  font-weight: bold;
 }
 
 .original {
   color: white;
-  font-size: .8em;
+  font-size: .85em;
+}
+
+.source {
+  color: #aab7ca;
+  font-size: 12px;
+  margin-top: 5px;
 }
 
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
 }
 
-label {
-  font-size: 14px;
-  color: #c7d0dd;
-}
-
-#status, #ocrStatus {
-  font-size: 14px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-#ocrStatus {
-  color: #7cff9b;
+#status {
+  color: #8ce8b0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  margin-top: 10px;
 }
 
 pre {
@@ -122,51 +133,63 @@ pre {
   line-height: 1.7;
 }
 
-#player:fullscreen,
-#player:-webkit-full-screen {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  background: black;
+progress {
+  width: 100%;
+  margin-top: 10px;
 }
 
-#player:fullscreen video {
-  max-height: 75vh;
+label {
+  font-size: 14px;
+  color: #c9cbd2;
 }
 
-video::cue {
-  color: white;
-  background: rgba(0,0,0,.8);
+#exit {
+  display: none;
 }
 
+#player.full #exit {
+  display: block;
+}
 </style>
 </head>
 
 <body>
 <main>
 
-<h2>FB AI 智慧字幕 V6</h2>
+<h2>FB AI 智慧字幕 V6.1</h2>
 
 <div class="panel">
 
-<input id="url"
-placeholder="貼上 Facebook 影片網址">
+<input id="link"
+  placeholder="貼上 Facebook 影片網址"
+  type="url">
 
 <label>辨識模式</label>
 
 <select id="mode">
-  <option value="auto">智慧辨識（語音＋畫面）</option>
-  <option value="voice">僅語音辨識</option>
-  <option value="ocr">僅畫面文字辨識</option>
-  <option value="both">語音＋畫面文字（不去重）</option>
+  <option value="smart">
+    智慧辨識（語音＋畫面）
+  </option>
+  <option value="voice">
+    只辨識語音
+  </option>
+  <option value="ocr">
+    只辨識畫面文字
+  </option>
 </select>
 
 <button id="start">
-開始辨識與翻譯
+  開始辨識與翻譯
 </button>
 
+<button id="stop" disabled>
+  停止辨識
+</button>
+
+<progress id="progress"
+  value="0" max="100"></progress>
+
 <div id="status">等待輸入影片網址</div>
-<div id="ocrStatus"></div>
 
 </div>
 
@@ -175,52 +198,52 @@ placeholder="貼上 Facebook 影片網址">
 <div id="player">
 
 <video id="video"
-controls
-playsinline
-preload="metadata">
+  controls
+  playsinline
+  preload="metadata">
 </video>
 
-<div id="captions">
-  <div id="voiceZh"></div>
-  <div id="voiceOriginal" class="original"></div>
-  <div id="ocrZh"></div>
-  <div id="ocrOriginal" class="original"></div>
-</div>
+<div id="subtitle"></div>
+
+<button id="exit">
+  離開字幕全螢幕
+</button>
 
 </div>
 
 <button id="fullscreen">
-⛶ 雙語字幕全螢幕
+  ⛶ 雙語字幕全螢幕
 </button>
 
 <div class="grid">
 
 <div>
 <label>字幕模式</label>
-<select id="subtitleMode">
-  <option value="both">中文＋原文</option>
-  <option value="zh">僅繁體中文</option>
-  <option value="original">僅原文</option>
+<select id="subMode">
+  <option value="both">原文＋繁體中文</option>
+  <option value="zh">只顯示中文</option>
+  <option value="original">只顯示原文</option>
   <option value="off">關閉字幕</option>
 </select>
 </div>
 
 <div>
 <label>字幕大小</label>
-<select id="fontSize">
-  <option value="16">小</option>
-  <option value="22" selected>中</option>
-  <option value="28">大</option>
-  <option value="34">特大</option>
+<select id="size">
+  <option value="18px">小</option>
+  <option value="23px" selected>中</option>
+  <option value="30px">大</option>
+  <option value="38px">特大</option>
 </select>
 </div>
 
 <div>
-<label>語音字幕顏色</label>
+<label>中文字幕顏色</label>
 <select id="color">
-  <option value="#ffdc55">黃色</option>
+  <option value="#ffdf40">黃色</option>
   <option value="#ffffff">白色</option>
-  <option value="#7cff9b">綠色</option>
+  <option value="#80ff80">綠色</option>
+  <option value="#80ddff">淺藍色</option>
 </select>
 </div>
 
@@ -236,276 +259,555 @@ preload="metadata">
 </select>
 </div>
 
+<div>
+<label>OCR 掃描間隔</label>
+<select id="interval">
+  <option value="1">每 1 秒</option>
+  <option value="2" selected>每 2 秒</option>
+  <option value="3">每 3 秒</option>
+  <option value="5">每 5 秒</option>
+</select>
 </div>
 
+</div>
 </div>
 
 <div class="panel">
-<h3>語音翻譯全文</h3>
-<pre id="transcript"></pre>
+<h3>語音翻譯</h3>
+<pre id="voiceText"></pre>
 </div>
 
 <div class="panel">
-<h3>畫面文字翻譯紀錄</h3>
-<pre id="ocrLog"></pre>
+<h3>畫面文字翻譯</h3>
+<pre id="ocrText"></pre>
 </div>
-
-<canvas id="canvas" hidden></canvas>
 
 </main>
 
 <script>
 
 const API =
-"https://fb-subtitle-api.jjw01010.workers.dev";
+  "https://fb-subtitle-api.jjw01010.workers.dev";
 
 const OCR_API =
-"https://fb-subtitle-ocr.jjw01010.workers.dev";
+  "https://fb-subtitle-ocr.jjw01010.workers.dev";
 
 const $ = id => document.getElementById(id);
 
 const video = $("video");
-const canvas = $("canvas");
 
-let voiceSubtitles = [];
-let ocrSubtitles = [];
+let voiceSubs = [];
+let ocrSubs = [];
+let nativeTrack = null;
+let controller = null;
+let stopped = false;
+let nativeFull = false;
 
-let previousText = "";
-let ocrBusy = false;
-let ocrEnabled = false;
-let activeMode = "auto";
-
-let session = 0;
-let nativeFullscreen = false;
-let lastSample = -1;
-
-const track = video.addTextTrack(
-  "subtitles",
-  "AI 智慧雙語字幕",
-  "zh-Hant"
-);
-
-track.mode = "hidden";
+function status(text) {
+  $("status").textContent = text;
+}
 
 function seconds(value) {
+  if (typeof value === "number") return value;
 
-  if (typeof value === "number") {
-    return value;
-  }
-
-  return String(value || "0")
+  const parts = String(value || "0")
     .replace(",", ".")
     .split(":")
-    .reduce((a,b) => a * 60 + Number(b), 0);
+    .map(Number);
 
+  return parts.reduce((a, b) => a * 60 + b, 0);
 }
 
-function normalize(text) {
+async function requestJSON(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    signal: controller.signal
+  });
 
-  return String(text || "")
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[\p{P}\p{Z}\s]/gu, "");
-
-}
-
-function sameText(a,b) {
-
-  const x = normalize(a);
-  const y = normalize(b);
-
-  return x.length > 0 && x === y;
-
-}
-
-function clearTrack() {
-
-  if (!track.cues) return;
-
-  while (track.cues.length) {
-    track.removeCue(track.cues[0]);
-  }
-
-}
-
-function cueText(item) {
-
-  const mode = $("subtitleMode").value;
-
-  if (mode === "off") return "";
-
-  if (mode === "zh") return item.zh || "";
-
-  if (mode === "original") return item.en || "";
-
-  return [item.zh,item.en]
-    .filter(Boolean)
-    .join("\n");
-
-}
-
-function rebuildTrack() {
-
-  clearTrack();
-
-  if (typeof VTTCue === "undefined") return;
-
-  for (const item of voiceSubtitles) {
-
-    const text = cueText(item);
-
-    if (!text || item.end <= item.start) continue;
-
-    const cue = new VTTCue(
-      item.start,
-      item.end,
-      text
-    );
-
-    cue.line = -1;
-
-    track.addCue(cue);
-
-  }
-
-  for (const item of ocrSubtitles) {
-
-    if (activeMode === "auto" &&
-      voiceSubtitles.some(v =>
-        v.start < item.end &&
-        v.end > item.start &&
-        sameText(v.en,item.en)
-      )) continue;
-
-    const text = cueText(item);
-
-    if (!text || item.end <= item.start) continue;
-
-    const cue = new VTTCue(
-      item.start,
-      item.end,
-      "【畫面】" + text
-    );
-
-    cue.line = -4;
-
-    track.addCue(cue);
-
-  }
-
-}
-
-function render() {
-
-  const time = video.currentTime;
-  const mode = $("subtitleMode").value;
-
-  const voice = voiceSubtitles.find(s =>
-    time >= s.start && time < s.end
-  );
-
-  let ocr = ocrSubtitles.find(s =>
-    time >= s.start && time < s.end
-  );
-
-  if (
-    activeMode === "auto" &&
-    voice && ocr &&
-    sameText(voice.en,ocr.en)
-  ) {
-    ocr = null;
-  }
-
-  const showZh =
-    mode === "both" || mode === "zh";
-
-  const showOriginal =
-    mode === "both" || mode === "original";
-
-  $("voiceZh").textContent =
-    showZh && voice ? voice.zh : "";
-
-  $("voiceOriginal").textContent =
-    showOriginal && voice ? voice.en : "";
-
-  $("ocrZh").textContent =
-    showZh && ocr ? "【畫面】" + ocr.zh : "";
-
-  $("ocrOriginal").textContent =
-    showOriginal && ocr ? ocr.en : "";
-
-}
-
-async function getJSON(url,options) {
-
-  const response = await fetch(url,options);
   const data = await response.json();
 
-  if (!response.ok || data.status === "error") {
-
+  if (
+    !response.ok ||
+    data.status === "error" ||
+    data.error
+  ) {
     throw new Error(
-      [data.stage,data.error]
-      .filter(Boolean)
-      .join("：") || "API 錯誤"
+      data.error || "API 回應錯誤"
     );
-
   }
 
   return data;
-
 }
 
-async function loadVideo(source,useCors) {
+function getSources(data) {
 
-  video.pause();
-  video.removeAttribute("src");
+  const list = [];
 
-  if (useCors) {
-    video.crossOrigin = "anonymous";
-  } else {
-    video.removeAttribute("crossorigin");
+  if (typeof data.video === "string") {
+    list.push(data.video);
   }
 
-  video.load();
+  if (Array.isArray(data.videos)) {
+    for (const item of data.videos) {
+      const url = typeof item === "string"
+        ? item
+        : item?.url || item?.video;
 
-  return new Promise((resolve,reject) => {
+      if (url) list.push(url);
+    }
+  }
+
+  return [...new Set(list)].filter(url =>
+    typeof url === "string" &&
+    url.startsWith("https://")
+  );
+}
+
+function loadVideo(url, cors) {
+  return new Promise((resolve, reject) => {
+
+    video.pause();
+    video.removeAttribute("src");
+
+    if (cors) {
+      video.crossOrigin = "anonymous";
+    } else {
+      video.removeAttribute("crossorigin");
+    }
 
     let timer;
 
     function cleanup() {
       clearTimeout(timer);
-      video.removeEventListener("loadeddata",ok);
-      video.removeEventListener("error",fail);
+      video.removeEventListener(
+        "loadeddata", success
+      );
+      video.removeEventListener(
+        "error", failure
+      );
+      controller.signal.removeEventListener(
+        "abort", failure
+      );
     }
 
-    function ok() {
+    function success() {
+      cleanup();
+
+      if (!video.videoWidth) {
+        reject(new Error("不是有效影片"));
+      } else {
+        resolve();
+      }
+    }
+
+    function failure() {
+      cleanup();
+      reject(new Error("影片載入失敗"));
+    }
+
+    video.addEventListener(
+      "loadeddata", success
+    );
+
+    video.addEventListener(
+      "error", failure
+    );
+
+    controller.signal.addEventListener(
+      "abort", failure, {once: true}
+    );
+
+    timer = setTimeout(failure, 15000);
+
+    video.src = url;
+    video.load();
+  });
+}
+
+async function chooseVideo(sources, needOCR) {
+
+  const modes = needOCR
+    ? [true, false]
+    : [false];
+
+  for (const cors of modes) {
+
+    for (let i = 0; i < sources.length; i++) {
+
+      if (stopped) throw new Error("已停止");
+
+      status(
+        "正在測試影片來源 " +
+        (i + 1) + "/" + sources.length
+      );
+
+      try {
+        await loadVideo(sources[i], cors);
+
+        return {
+          url: sources[i],
+          cors
+        };
+
+      } catch (e) {
+        if (stopped) throw e;
+      }
+    }
+  }
+
+  throw new Error("所有影片來源均無法播放");
+}
+
+function addLine(parent, text, cls) {
+  const div = document.createElement("div");
+  div.className = cls;
+  div.textContent = text;
+  parent.appendChild(div);
+}
+
+function activeSubs(list, time) {
+  return list.filter(s =>
+    time >= s.start && time < s.end
+  );
+}
+
+function renderSubtitle() {
+
+  const box = $("subtitle");
+  const mode = $("subMode").value;
+
+  box.replaceChildren();
+  box.style.setProperty(
+    "--size", $("size").value
+  );
+
+  if (mode === "off" || nativeFull) return;
+
+  const current = [
+    ...activeSubs(voiceSubs, video.currentTime),
+    ...activeSubs(ocrSubs, video.currentTime)
+  ];
+
+  for (const s of current) {
+
+    addLine(
+      box,
+      s.type === "ocr" ? "畫面文字" : "語音",
+      "source"
+    );
+
+    if (mode !== "original") {
+      addLine(box, s.zh, "zh");
+      box.lastChild.style.color =
+        $("color").value;
+    }
+
+    if (mode !== "zh") {
+      addLine(box, s.original, "original");
+    }
+  }
+}
+
+function rebuildNativeTrack() {
+
+  if (!window.VTTCue) return;
+
+  if (!nativeTrack) {
+    nativeTrack = video.addTextTrack(
+      "subtitles",
+      "繁體中文雙語",
+      "zh-TW"
+    );
+  }
+
+  nativeTrack.mode = "hidden";
+
+  while (nativeTrack.cues?.length) {
+    nativeTrack.removeCue(
+      nativeTrack.cues[0]
+    );
+  }
+
+  const mode = $("subMode").value;
+
+  if (mode === "off") {
+    nativeTrack.mode = "disabled";
+    return;
+  }
+
+  const all = [...voiceSubs, ...ocrSubs];
+
+  for (const s of all) {
+
+    if (!(s.end > s.start)) continue;
+
+    const prefix =
+      s.type === "ocr" ? "【畫面】" : "【語音】";
+
+    const text = mode === "zh"
+      ? prefix + s.zh
+      : mode === "original"
+      ? prefix + s.original
+      : prefix + s.zh + "\n" + s.original;
+
+    const safe = text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    nativeTrack.addCue(
+      new VTTCue(s.start, s.end, safe)
+    );
+  }
+
+  nativeTrack.mode =
+    nativeFull ? "showing" : "hidden";
+}
+
+async function recognizeVoice(link) {
+
+  status("正在辨識語音並翻譯…");
+
+  const data = await requestJSON(
+    API + "?url=" +
+    encodeURIComponent(link) +
+    "&asr=1"
+  );
+
+  if (stopped) return;
+
+  voiceSubs = (data.subtitles || [])
+    .map(s => ({
+      start: seconds(s.start),
+      end: seconds(s.end),
+      original: s.original || s.en || s.text || "",
+      zh: s.zh || s.chinese || "",
+      type: "voice"
+    }))
+    .filter(s =>
+      Number.isFinite(s.start) &&
+      Number.isFinite(s.end) &&
+      s.end > s.start
+    );
+
+  $("voiceText").textContent =
+    voiceSubs.map(s =>
+      s.zh + "\n" + s.original
+    ).join("\n\n") ||
+    data.chinese ||
+    "沒有取得語音字幕";
+
+  rebuildNativeTrack();
+}
+
+function seekTo(time) {
+
+  return new Promise((resolve, reject) => {
+
+    if (
+      Math.abs(video.currentTime - time) < .03 &&
+      video.readyState >= 2
+    ) {
+      resolve();
+      return;
+    }
+
+    let timer;
+
+    function cleanup() {
+      clearTimeout(timer);
+      video.removeEventListener(
+        "seeked", done
+      );
+      controller.signal.removeEventListener(
+        "abort", fail
+      );
+    }
+
+    function done() {
       cleanup();
       resolve();
     }
 
     function fail() {
       cleanup();
-      reject(new Error("影片載入失敗"));
+      reject(new Error("影片定位失敗"));
     }
 
-    video.addEventListener("loadeddata",ok);
-    video.addEventListener("error",fail);
+    video.addEventListener(
+      "seeked", done
+    );
 
-    timer = setTimeout(fail,20000);
+    controller.signal.addEventListener(
+      "abort", fail, {once: true}
+    );
 
-    video.src = source;
-    video.load();
+    timer = setTimeout(fail, 10000);
 
+    video.currentTime = time;
   });
-
 }
 
-$("start").onclick = async () => {
+async function recognizeOCR() {
 
-  let link = $("url").value.trim();
+  if (!Number.isFinite(video.duration)) {
+    throw new Error("無法取得影片長度");
+  }
+
+  video.pause();
+
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const ratio = Math.min(
+    1, 960 / video.videoWidth
+  );
+
+  canvas.width = Math.round(
+    video.videoWidth * ratio
+  );
+
+  canvas.height = Math.round(
+    video.videoHeight * ratio
+  );
+
+  const duration = video.duration;
+
+  const step = Math.max(
+    Number($("interval").value),
+    duration / 120
+  );
+
+  let previous = "";
+  let last = null;
+  let errors = 0;
+
+  for (let t = 0; t < duration; t += step) {
+
+    if (stopped) break;
+
+    status(
+      "正在辨識畫面文字：" +
+      Math.floor(t) + "/" +
+      Math.ceil(duration) + " 秒"
+    );
+
+    $("progress").value =
+      35 + (t / duration) * 65;
+
+    await seekTo(t);
+
+    ctx.drawImage(
+      video, 0, 0,
+      canvas.width, canvas.height
+    );
+
+    let image;
+
+    try {
+      image = canvas.toDataURL(
+        "image/jpeg", 0.8
+      );
+    } catch {
+      throw new Error(
+        "Facebook 限制跨網域畫面擷取，無法執行 OCR"
+      );
+    }
+
+    let data;
+
+    try {
+
+      data = await requestJSON(OCR_API, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          image,
+          time: t,
+          previous
+        })
+      });
+
+      errors = 0;
+
+    } catch (e) {
+
+      if (stopped) break;
+
+      errors++;
+
+      if (errors >= 3) throw e;
+
+      last = null;
+      previous = "";
+      continue;
+    }
+
+    if (stopped) break;
+
+    const end = Math.min(
+      duration, t + step
+    );
+
+    if (data.status === "duplicate") {
+
+      if (last) last.end = end;
+
+      continue;
+    }
+
+    const original =
+      String(data.original || "").trim();
+
+    const zh =
+      String(data.chinese || "").trim();
+
+    if (!original || !zh) {
+      last = null;
+      previous = "";
+      continue;
+    }
+
+    if (last && original === previous) {
+
+      last.end = end;
+
+    } else {
+
+      last = {
+        start: t,
+        end,
+        original,
+        zh,
+        type: "ocr"
+      };
+
+      ocrSubs.push(last);
+    }
+
+    previous = original;
+
+    $("ocrText").textContent =
+      ocrSubs.map(s =>
+        s.zh + "\n" + s.original
+      ).join("\n\n");
+  }
+
+  rebuildNativeTrack();
+
+  if (!stopped) {
+    await seekTo(0);
+  }
+}
+
+async function start() {
+
+  let link = $("link").value.trim();
 
   if (!link) {
-    $("status").textContent = "請輸入影片網址";
+    status("請先輸入 Facebook 網址");
     return;
   }
 
@@ -513,355 +815,173 @@ $("start").onclick = async () => {
     link = "https://" + link;
   }
 
-  const currentSession = ++session;
-
-  video.pause();
-
-  voiceSubtitles = [];
-  ocrSubtitles = [];
-  previousText = "";
-  lastSample = -1;
-  ocrEnabled = false;
-
-  clearTrack();
-  render();
-
-  $("transcript").textContent = "";
-  $("ocrLog").textContent = "";
-  $("ocrStatus").textContent = "";
-
-  activeMode = $("mode").value;
+  controller = new AbortController();
+  stopped = false;
 
   $("start").disabled = true;
+  $("stop").disabled = false;
+  $("progress").value = 5;
+
+  voiceSubs = [];
+  ocrSubs = [];
+
+  $("voiceText").textContent = "";
+  $("ocrText").textContent = "";
+
+  rebuildNativeTrack();
+  renderSubtitle();
+
+  const mode = $("mode").value;
+  const warnings = [];
 
   try {
 
-    $("status").textContent =
-      "正在擷取 Facebook 影片…";
+    status("正在取得 Facebook 影片來源…");
 
-    const endpoint =
-      API + "?url=" + encodeURIComponent(link);
+    const data = await requestJSON(
+      API + "?url=" +
+      encodeURIComponent(link)
+    );
 
-    const media = await getJSON(endpoint);
+    const sources = getSources(data);
 
-    if (!media.video) {
+    if (!sources.length) {
       throw new Error("找不到影片來源");
     }
 
-    const wantOCR = activeMode !== "voice";
+    status(
+      "成功取得 " +
+      sources.length +
+      " 個影片來源"
+    );
 
-    if (wantOCR) {
+    const selected = await chooseVideo(
+      sources,
+      mode !== "voice"
+    );
+
+    $("progress").value = 20;
+
+    if (mode !== "ocr") {
 
       try {
-
-        await loadVideo(media.video,true);
-
-        ocrEnabled = true;
-
-        $("ocrStatus").textContent =
-          "OCR 已準備，播放時開始辨識";
-
-      } catch {
-
-        await loadVideo(media.video,false);
-
-        $("ocrStatus").textContent =
-          "Facebook 跨網域限制：無法擷取畫面，僅能播放及使用語音字幕。";
-
+        await recognizeVoice(link);
+      } catch (e) {
+        warnings.push("語音：" + e.message);
       }
-
-    } else {
-
-      await loadVideo(media.video,false);
-
     }
 
-    $("status").textContent = "影片已載入";
+    if (stopped) return;
 
-    if (activeMode !== "ocr") {
+    $("progress").value = 35;
 
-      $("status").textContent =
-        "正在辨識語音與翻譯…";
+    if (mode !== "voice") {
 
-      try {
+      if (!selected.cors) {
 
-        const data = await getJSON(
-          endpoint + "&asr=1"
+        warnings.push(
+          "影片可播放，但 Facebook 不允許擷取畫面，OCR 無法執行"
         );
 
-        if (currentSession !== session) return;
+      } else {
 
-        voiceSubtitles = (data.subtitles || [])
-          .map(s => ({
-            start: seconds(s.start),
-            end: seconds(s.end),
-            en: s.en || s.original || "",
-            zh: s.zh || ""
-          }))
-          .filter(s =>
-            Number.isFinite(s.start) &&
-            Number.isFinite(s.end)
-          );
-
-        $("transcript").textContent =
-          data.chinese || "";
-
-        $("status").textContent =
-          "語音字幕：" +
-          voiceSubtitles.length +
-          " 段。請播放影片。";
-
-      } catch(error) {
-
-        $("status").textContent =
-          "語音辨識失敗：" + error.message +
-          (ocrEnabled ? "；仍可使用 OCR。" : "");
-
+        try {
+          await recognizeOCR();
+        } catch (e) {
+          warnings.push("OCR：" + e.message);
+        }
       }
-
     }
 
-    rebuildTrack();
-    render();
+    if (stopped) return;
 
-  } catch(error) {
+    $("progress").value = 100;
 
-    $("status").textContent =
-      "發生錯誤：" + error.message;
+    status(
+      "處理結束\n" +
+      "語音字幕：" + voiceSubs.length + " 段\n" +
+      "畫面字幕：" + ocrSubs.length + " 段" +
+      (warnings.length
+        ? "\n注意：" + warnings.join("\n")
+        : "")
+    );
+
+    video.currentTime = 0;
+
+    rebuildNativeTrack();
+    renderSubtitle();
+
+  } catch (e) {
+
+    status(
+      stopped
+        ? "已停止辨識"
+        : "發生錯誤：" + e.message
+    );
 
   } finally {
 
     $("start").disabled = false;
+    $("stop").disabled = true;
 
-  }
-
-};
-
-async function scanFrame() {
-
-  if (
-    !ocrEnabled ||
-    ocrBusy ||
-    video.paused ||
-    video.ended ||
-    video.seeking ||
-    video.readyState < 2 ||
-    !video.videoWidth
-  ) return;
-
-  const time = video.currentTime;
-
-  if (Math.abs(time-lastSample) < 1) return;
-
-  lastSample = time;
-
-  const currentSession = session;
-
-  ocrBusy = true;
-
-  try {
-
-    const scale = Math.min(
-      1,960/video.videoWidth
-    );
-
-    canvas.width =
-      Math.round(video.videoWidth * scale);
-
-    canvas.height =
-      Math.round(video.videoHeight * scale);
-
-    const ctx = canvas.getContext("2d");
-
-    ctx.drawImage(
-      video,0,0,
-      canvas.width,canvas.height
-    );
-
-    const image =
-      canvas.toDataURL("image/jpeg",.85);
-
-    $("ocrStatus").textContent =
-      "正在辨識 " + time.toFixed(1) + " 秒畫面…";
-
-    const data = await getJSON(
-      OCR_API,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          image,
-          time,
-          previous: previousText
-        })
-      }
-    );
-
-    if (currentSession !== session) return;
-
-    const last =
-      ocrSubtitles[ocrSubtitles.length-1];
-
-    if (data.status === "duplicate") {
-
-      if (last && sameText(last.en,data.original)) {
-        last.end = Math.max(
-          last.end,
-          video.currentTime + 2
-        );
-      }
-
-    } else if (data.original && data.chinese) {
-
-      const start = time;
-
-      if (last && last.end > start) {
-        last.end = Math.max(last.start,start);
-      }
-
-      ocrSubtitles.push({
-        start,
-        end: Math.max(
-          start + 3,
-          video.currentTime + 2
-        ),
-        en: data.original,
-        zh: data.chinese
-      });
-
-      previousText = data.original;
-
-      $("ocrLog").textContent +=
-        "[" + time.toFixed(1) + "秒]\n" +
-        data.chinese + "\n" +
-        data.original + "\n\n";
-
-    } else {
-
-      previousText = "";
-
-      if (last && last.end > time) {
-        last.end = Math.max(last.start,time);
-      }
-
+    if (stopped) {
+      status("已停止辨識，保留已取得字幕");
+      rebuildNativeTrack();
     }
-
-    rebuildTrack();
-    render();
-
-    $("ocrStatus").textContent =
-      "OCR 運作中｜已辨識 " +
-      ocrSubtitles.length + " 段文字";
-
-  } catch(error) {
-
-    if (currentSession !== session) return;
-
-    ocrEnabled = false;
-
-    $("ocrStatus").textContent =
-      "OCR 暫停：" + error.message +
-      "。語音字幕不受影響。";
-
-  } finally {
-
-    ocrBusy = false;
-
   }
-
 }
 
-setInterval(scanFrame,1000);
+$("start").onclick = start;
 
-video.addEventListener("timeupdate",render);
-
-video.addEventListener("seeked",() => {
-  previousText = "";
-  lastSample = -1;
-  render();
-});
-
-$("subtitleMode").onchange = () => {
-  rebuildTrack();
-  render();
+$("stop").onclick = () => {
+  stopped = true;
+  controller?.abort();
+  video.pause();
 };
 
-$("fontSize").onchange = () => {
-  $("captions").style.fontSize =
-    $("fontSize").value + "px";
+$("fullscreen").onclick = () => {
+  $("player").classList.add("full");
 };
 
-$("color").onchange = () => {
-  $("voiceZh").style.color = $("color").value;
+$("exit").onclick = () => {
+  $("player").classList.remove("full");
 };
 
 $("speed").onchange = () => {
-  video.playbackRate = Number($("speed").value);
+  video.playbackRate =
+    Number($("speed").value);
 };
 
+$("subMode").onchange = () => {
+  rebuildNativeTrack();
+  renderSubtitle();
+};
+
+$("size").onchange = renderSubtitle;
+$("color").onchange = renderSubtitle;
+
 video.addEventListener(
-  "webkitbeginfullscreen",() => {
-    nativeFullscreen = true;
-    track.mode = "showing";
+  "timeupdate", renderSubtitle
+);
+
+video.addEventListener(
+  "seeked", renderSubtitle
+);
+
+video.addEventListener(
+  "webkitbeginfullscreen", () => {
+    nativeFull = true;
+    rebuildNativeTrack();
   }
 );
 
 video.addEventListener(
-  "webkitendfullscreen",() => {
-    nativeFullscreen = false;
-    track.mode = "hidden";
+  "webkitendfullscreen", () => {
+    nativeFull = false;
+    rebuildNativeTrack();
+    renderSubtitle();
   }
 );
-
-$("fullscreen").onclick = async () => {
-
-  const player = $("player");
-
-  try {
-
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-      return;
-    }
-
-    if (player.requestFullscreen) {
-
-      await player.requestFullscreen();
-
-    } else if (player.webkitRequestFullscreen) {
-
-      player.webkitRequestFullscreen();
-
-    } else if (video.webkitEnterFullscreen) {
-
-      track.mode = "showing";
-      video.webkitEnterFullscreen();
-
-    } else {
-
-      throw new Error("此瀏覽器不支援全螢幕");
-
-    }
-
-  } catch(error) {
-
-    if (video.webkitEnterFullscreen) {
-
-      try {
-        track.mode = "showing";
-        video.webkitEnterFullscreen();
-        return;
-      } catch {}
-
-    }
-
-    $("status").textContent = error.message;
-
-  }
-
-};
 
 </script>
 </body>
