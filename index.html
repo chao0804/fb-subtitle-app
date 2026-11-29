@@ -1,3 +1,4 @@
+ 
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -7,7 +8,7 @@ content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable"
 content="yes">
 
-<title>FB AI 雙語字幕 V3.2</title>
+<title>FB AI 雙語字幕 V3.3</title>
 
 <style>
 *{box-sizing:border-box}
@@ -68,48 +69,58 @@ video{
 }
 
 video::cue{
-  color:#ffdf55;
+  color:white;
   background:rgba(0,0,0,.75);
   font-size:100%;
+  font-weight:bold;
 }
 
-#subtitle{
-  background:black;
-  padding:16px;
-  text-align:center;
-  border-radius:10px;
-  min-height:85px;
-  margin-top:8px;
-}
-
-#zh{
-  font-size:22px;
+video::cue(.yellow){
   color:#ffdf55;
-  line-height:1.5;
 }
 
-#en{
-  font-size:16px;
-  color:white;
-  line-height:1.5;
+video::cue(.white){
+  color:#ffffff;
+}
+
+video:fullscreen::cue{
+  font-size:120%;
+}
+
+video:-webkit-full-screen::cue{
+  font-size:120%;
+}
+
+video.native-fullscreen::cue{
+  font-size:120%;
 }
 
 #status{
   color:#8edaff;
   white-space:pre-wrap;
+  line-height:1.6;
 }
 
 .transcript{
   white-space:pre-wrap;
   line-height:1.8;
 }
+
+#chinese{
+  color:#ffdf55;
+}
+
+#english{
+  color:white;
+}
+
 </style>
 </head>
 
 <body>
 <main>
 
-<h1>FB AI 雙語字幕 V3.2</h1>
+<h1>FB AI 雙語字幕 V3.3</h1>
 
 <div class="card">
 
@@ -135,11 +146,6 @@ video::cue{
     playsinline
     preload="metadata">
   </video>
-
-  <div id="subtitle">
-    <div id="zh">中文字幕</div>
-    <div id="en">原文字幕</div>
-  </div>
 
 </div>
 
@@ -171,59 +177,25 @@ const statusBox =
 const start =
   document.getElementById("start");
 
-const zh =
-  document.getElementById("zh");
-
-const en =
-  document.getElementById("en");
-
 let subtitles = [];
 let trackURL = null;
 let nativeTrack = null;
 
-function toSeconds(value){
-
-  return String(value)
-    .replace(",",".")
-    .split(":")
-    .reduce((total,part)=>
-      total*60+Number(part),0);
-}
-
-function updateSubtitle(){
-
-  const time = video.currentTime;
-
-  const line = subtitles.find(s =>
-    time >= toSeconds(s.start) &&
-    time < toSeconds(s.end)
-  );
-
-  zh.textContent =
-    line ? line.zh : "";
-
-  en.textContent =
-    line ? line.en : "";
-}
-
-video.addEventListener(
-  "timeupdate",updateSubtitle
-);
-
-video.addEventListener(
-  "seeked",updateSubtitle
-);
-
 function removeTrack(){
 
   if(nativeTrack){
+
+    nativeTrack.track.mode = "disabled";
     nativeTrack.remove();
     nativeTrack = null;
+
   }
 
   if(trackURL){
+
     URL.revokeObjectURL(trackURL);
     trackURL = null;
+
   }
 }
 
@@ -232,7 +204,9 @@ function escapeVTT(text){
   return String(text || "")
     .replace(/&/g,"&amp;")
     .replace(/</g,"&lt;")
-    .replace(/>/g,"&gt;");
+    .replace(/>/g,"&gt;")
+    .replace(/\s+/g," ")
+    .trim();
 }
 
 function createVTT(){
@@ -242,61 +216,93 @@ function createVTT(){
     subtitles.map((s,i)=>
 
       (i+1)+"\n"+
+
       s.start+" --> "+s.end+"\n"+
-      escapeVTT(s.zh)+"\n"+
-      escapeVTT(s.en)
+
+      "<c.yellow>"+
+      escapeVTT(s.zh)+
+      "</c>\n"+
+
+      "<c.white>"+
+      escapeVTT(s.en)+
+      "</c>"
 
     ).join("\n\n");
 }
 
-function addNativeTrack(vtt){
+function addNativeTrack(){
 
   removeTrack();
 
-  if(!vtt || !subtitles.length){
+  if(!subtitles.length){
     return;
   }
 
   const blob = new Blob(
-    [vtt],
+    [createVTT()],
     {type:"text/vtt;charset=utf-8"}
   );
 
   trackURL =
     URL.createObjectURL(blob);
 
-  nativeTrack =
+  const track =
     document.createElement("track");
 
-  nativeTrack.kind = "subtitles";
-  nativeTrack.label = "繁中＋原文";
-  nativeTrack.srclang = "zh-Hant";
-  nativeTrack.src = trackURL;
-  nativeTrack.default = true;
+  track.kind = "subtitles";
+  track.label = "繁中＋原文";
+  track.srclang = "zh-Hant";
+  track.src = trackURL;
+  track.default = true;
 
-  nativeTrack.addEventListener(
-    "load",()=>{
+  nativeTrack = track;
 
-      if(nativeTrack){
-        nativeTrack.track.mode =
-          "showing";
-      }
+  track.addEventListener("load",()=>{
+
+    if(nativeTrack === track){
+
+      track.track.mode = "showing";
+
     }
-  );
+  });
 
-  video.appendChild(nativeTrack);
+  video.appendChild(track);
 
-  nativeTrack.track.mode = "showing";
+  track.track.mode = "showing";
 }
 
-// 進入 Apple 原生全螢幕
+// 進入原生全螢幕
 
 video.addEventListener(
   "webkitbeginfullscreen",()=>{
 
+    video.classList.add(
+      "native-fullscreen"
+    );
+
     if(nativeTrack){
+
       nativeTrack.track.mode =
         "showing";
+
+    }
+  }
+);
+
+// 離開原生全螢幕
+
+video.addEventListener(
+  "webkitendfullscreen",()=>{
+
+    video.classList.remove(
+      "native-fullscreen"
+    );
+
+    if(nativeTrack){
+
+      nativeTrack.track.mode =
+        "showing";
+
     }
   }
 );
@@ -305,8 +311,10 @@ video.addEventListener(
   "loadedmetadata",()=>{
 
     if(nativeTrack){
+
       nativeTrack.track.mode =
         "showing";
+
     }
   }
 );
@@ -314,8 +322,10 @@ video.addEventListener(
 video.addEventListener("error",()=>{
 
   if(video.getAttribute("src")){
+
     statusBox.textContent =
       "影片播放失敗，請重新辨識。";
+
   }
 });
 
@@ -329,6 +339,7 @@ async function translateVideo(){
 
     alert("請先貼上 Facebook 影片網址");
     return;
+
   }
 
   start.disabled = true;
@@ -342,9 +353,6 @@ async function translateVideo(){
 
   subtitles = [];
 
-  zh.textContent = "";
-  en.textContent = "";
-
   document.getElementById("chinese")
     .textContent = "";
 
@@ -357,9 +365,11 @@ async function translateVideo(){
   try{
 
     const response = await fetch(
+
       API+"?url="+
       encodeURIComponent(link)+
       "&asr=1"
+
     );
 
     const data = await response.json();
@@ -370,8 +380,11 @@ async function translateVideo(){
     ){
 
       throw new Error(
+
         data.error || "辨識失敗"
+
       );
+
     }
 
     const source =
@@ -383,6 +396,7 @@ async function translateVideo(){
       throw new Error(
         "沒有影片播放網址"
       );
+
     }
 
     subtitles =
@@ -391,10 +405,7 @@ async function translateVideo(){
 
     video.src = source;
 
-    addNativeTrack(
-      data.bilingualVtt ||
-      createVTT()
-    );
+    addNativeTrack();
 
     video.load();
 
@@ -405,7 +416,9 @@ async function translateVideo(){
       .textContent = data.text || "";
 
     statusBox.textContent =
+
       "翻譯完成！請按影片播放鍵。"+
+
       "\n共產生 "+
       subtitles.length+
       " 段雙語字幕。";
@@ -414,13 +427,16 @@ async function translateVideo(){
 
       statusBox.textContent +=
         "\n沒有可同步顯示的語音字幕。";
+
     }
 
     if(data.failedCount){
 
       statusBox.textContent +=
+
         "\n有 "+data.failedCount+
         " 段翻譯失敗。";
+
     }
 
   }catch(error){
@@ -431,6 +447,7 @@ async function translateVideo(){
   }finally{
 
     start.disabled = false;
+
   }
 }
 
