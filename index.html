@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>FB 雙語字幕</title>
+<style>
+*{box-sizing:border-box}
+body{
+ background:#101827;
+ color:white;
+ font-family:Arial,sans-serif;
+ padding:18px;
+ margin:0;
+}
+h1{font-size:26px}
+.card{
+ background:#202c40;
+ padding:18px;
+ border-radius:16px;
+ margin:15px 0;
+}
+button,label.upload{
+ display:block;
+ width:100%;
+ padding:15px;
+ margin:10px 0;
+ background:#1877f2;
+ color:white;
+ border:0;
+ border-radius:12px;
+ font-size:16px;
+ text-align:center;
+}
+video{
+ width:100%;
+ border-radius:12px;
+ background:black;
+}
+textarea{
+ width:100%;
+ padding:12px;
+ border-radius:8px;
+ margin:6px 0;
+ font-size:16px;
+}
+.subtitle{
+ background:black;
+ padding:16px;
+ text-align:center;
+ border-radius:12px;
+}
+#zh{
+ color:#ffe45c;
+ font-size:20px;
+ margin-top:8px;
+}
+small{color:#aab8cc}
+</style>
+</head>
+<body>
+<h1>FB 雙語字幕</h1>
+<p>英文影片・繁體中文翻譯</p>
+
+<div class="card">
+<h3>1. 匯入影片</h3>
+<label class="upload" for="file">選擇影片</label>
+<input id="file" type="file" accept="video/*" hidden>
+<video id="video" controls playsinline></video>
+</div>
+
+<div class="card">
+<h3>2. 雙語字幕預覽</h3>
+<div class="subtitle">
+<div id="en">English subtitles</div>
+<div id="zh">繁體中文字幕</div>
+</div>
+<textarea id="english" placeholder="輸入英文字幕"></textarea>
+<textarea id="chinese" placeholder="輸入繁體中文字幕"></textarea>
+<button onclick="preview()">顯示雙語字幕</button>
+</div>
+
+<div class="card">
+<h3>3. AI 自動翻譯</h3>
+<small>尚未串接語音辨識與翻譯服務。</small>
+</div>
+
+<script>
+let videoURL;
+document.getElementById('file').onchange=function(){
+ const file=this.files[0];
+ if(!file)return;
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(file);
+ document.getElementById('video').src=videoURL;
+};
+function preview(){
+ document.getElementById('en').textContent=
+ document.getElementById('english').value;
+ document.getElementById('zh').textContent=
+ document.getElementById('chinese').value;
+}
+</script>
+</body>
+</html>
