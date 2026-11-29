@@ -1,107 +1,246 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>FB 雙語字幕</title>
+<title>FB AI 雙語字幕</title>
+
 <style>
 *{box-sizing:border-box}
 body{
- background:#101827;
- color:white;
- font-family:Arial,sans-serif;
- padding:18px;
- margin:0;
+  background:#101827;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:16px;
+  margin:0;
+}
+main{
+  max-width:800px;
+  margin:auto;
 }
 h1{font-size:26px}
+h2{font-size:18px}
 .card{
- background:#202c40;
- padding:18px;
- border-radius:16px;
- margin:15px 0;
+  background:#202c40;
+  padding:16px;
+  border-radius:16px;
+  margin:15px 0;
 }
-button,label.upload{
- display:block;
- width:100%;
- padding:15px;
- margin:10px 0;
- background:#1877f2;
- color:white;
- border:0;
- border-radius:12px;
- font-size:16px;
- text-align:center;
+input,button{
+  width:100%;
+  padding:15px;
+  margin:8px 0;
+  border:0;
+  border-radius:10px;
+  font-size:16px;
 }
+input{
+  background:#fff;
+  color:#111;
+}
+button{
+  background:#1877f2;
+  color:white;
+  cursor:pointer;
+}
+button:disabled{opacity:.5}
 video{
- width:100%;
- border-radius:12px;
- background:black;
+  width:100%;
+  max-height:65vh;
+  background:black;
+  border-radius:12px;
 }
-textarea{
- width:100%;
- padding:12px;
- border-radius:8px;
- margin:6px 0;
- font-size:16px;
-}
-.subtitle{
- background:black;
- padding:16px;
- text-align:center;
- border-radius:12px;
+#subtitle{
+  background:#000;
+  padding:16px;
+  text-align:center;
+  border-radius:10px;
+  min-height:85px;
 }
 #zh{
- color:#ffe45c;
- font-size:20px;
- margin-top:8px;
+  font-size:22px;
+  color:#ffdf55;
+  line-height:1.5;
 }
-small{color:#aab8cc}
+#en{
+  font-size:16px;
+  color:white;
+  line-height:1.5;
+}
+#status{
+  color:#8edaff;
+  white-space:pre-wrap;
+}
+.transcript{
+  white-space:pre-wrap;
+  line-height:1.8;
+}
 </style>
 </head>
+
 <body>
-<h1>FB 雙語字幕</h1>
-<p>英文影片・繁體中文翻譯</p>
+<main>
+
+<h1>FB AI 雙語字幕</h1>
 
 <div class="card">
-<h3>1. 匯入影片</h3>
-<label class="upload" for="file">選擇影片</label>
-<input id="file" type="file" accept="video/*" hidden>
-<video id="video" controls playsinline></video>
-</div>
+  <input id="link"
+    type="url"
+    placeholder="貼上 Facebook 影片網址">
 
-<div class="card">
-<h3>2. 雙語字幕預覽</h3>
-<div class="subtitle">
-<div id="en">English subtitles</div>
-<div id="zh">繁體中文字幕</div>
-</div>
-<textarea id="english" placeholder="輸入英文字幕"></textarea>
-<textarea id="chinese" placeholder="輸入繁體中文字幕"></textarea>
-<button onclick="preview()">顯示雙語字幕</button>
+  <button id="start" onclick="translateVideo()">
+    開始辨識與翻譯
+  </button>
+
+  <div id="status">等待輸入影片網址</div>
 </div>
 
 <div class="card">
-<h3>3. AI 自動翻譯</h3>
-<small>尚未串接語音辨識與翻譯服務。</small>
+  <video id="video"
+    controls
+    playsinline
+    preload="metadata">
+  </video>
+
+  <div id="subtitle">
+    <div id="zh">中文字幕</div>
+    <div id="en">English subtitles</div>
+  </div>
 </div>
+
+<div class="card">
+  <h2>繁體中文翻譯</h2>
+  <div id="chinese" class="transcript"></div>
+</div>
+
+<div class="card">
+  <h2>英文逐字稿</h2>
+  <div id="english" class="transcript"></div>
+</div>
+
+</main>
 
 <script>
-let videoURL;
-document.getElementById('file').onchange=function(){
- const file=this.files[0];
- if(!file)return;
- if(videoURL)URL.revokeObjectURL(videoURL);
- videoURL=URL.createObjectURL(file);
- document.getElementById('video').src=videoURL;
-};
-function preview(){
- document.getElementById('en').textContent=
- document.getElementById('english').value;
- document.getElementById('zh').textContent=
- document.getElementById('chinese').value;
+
+const API =
+  "https://fb-subtitle-api.jjw01010.workers.dev";
+
+const video = document.getElementById("video");
+const statusBox = document.getElementById("status");
+const start = document.getElementById("start");
+const zh = document.getElementById("zh");
+const en = document.getElementById("en");
+
+let subtitles = [];
+
+function toSeconds(value){
+  return String(value)
+    .replace(",",".")
+    .split(":")
+    .reduce((total,part)=>
+      total*60+Number(part),0);
 }
+
+function updateSubtitle(){
+  const time = video.currentTime;
+
+  const line = subtitles.find(s =>
+    time >= toSeconds(s.start) &&
+    time < toSeconds(s.end)
+  );
+
+  zh.textContent = line ? line.zh : "";
+  en.textContent = line ? line.en : "";
+}
+
+video.addEventListener(
+  "timeupdate",updateSubtitle
+);
+
+video.addEventListener(
+  "seeked",updateSubtitle
+);
+
+video.addEventListener("error",()=>{
+  statusBox.textContent =
+    "影片播放失敗，請重新辨識或更換影片。";
+});
+
+async function translateVideo(){
+
+  const link = document
+    .getElementById("link").value.trim();
+
+  if(!link){
+    alert("請先貼上 Facebook 影片網址");
+    return;
+  }
+
+  start.disabled = true;
+  video.pause();
+  subtitles = [];
+  zh.textContent = "";
+  en.textContent = "";
+
+  document.getElementById("chinese")
+    .textContent = "";
+
+  document.getElementById("english")
+    .textContent = "";
+
+  statusBox.textContent =
+    "正在擷取影片、辨識語音及翻譯，請稍候……";
+
+  try{
+
+    const response = await fetch(
+      API + "?url=" +
+      encodeURIComponent(link) +
+      "&asr=1"
+    );
+
+    const data = await response.json();
+
+    if(!response.ok ||
+       data.status !== "success"){
+      throw new Error(
+        data.error || "辨識失敗"
+      );
+    }
+
+    if(!data.video){
+      throw new Error("沒有影片播放網址");
+    }
+
+    subtitles = Array.isArray(data.subtitles)
+      ? data.subtitles : [];
+
+    video.src = data.video;
+    video.load();
+
+    document.getElementById("chinese")
+      .textContent = data.chinese || "";
+
+    document.getElementById("english")
+      .textContent = data.text || "";
+
+    statusBox.textContent =
+      "翻譯完成！請按影片播放鍵。"+
+      "\n共產生 "+subtitles.length+" 段雙語字幕。";
+
+  }catch(error){
+
+    statusBox.textContent =
+      "發生錯誤："+error.message;
+
+  }finally{
+
+    start.disabled = false;
+
+  }
+}
+
 </script>
 </body>
 </html>
