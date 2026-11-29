@@ -114,6 +114,41 @@ video.native-fullscreen::cue{
   color:white;
 }
 
+.url-box{
+  position:relative;
+}
+
+.url-box input{
+  box-sizing:border-box;
+  padding-right:48px;
+}
+
+.url-box .clear-url{
+  position:absolute;
+  right:8px;
+  top:50%;
+  transform:translateY(-50%);
+  width:36px;
+  height:36px;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:#777;
+  font-size:28px;
+  line-height:36px;
+  cursor:pointer;
+}
+
+.url-box input:placeholder-shown + .clear-url{
+  display:none;
+}
+
+.clear-url:active{
+  background:#eeeeee;
+}
+
 </style>
 </head>
 
@@ -124,9 +159,20 @@ video.native-fullscreen::cue{
 
 <div class="card">
 
+  
+<div class="url-box">
   <input id="link"
     type="url"
     placeholder="貼上 Facebook 影片網址">
+
+  <button type="button"
+    class="clear-url"
+    aria-label="清除網址"
+    onclick="document.getElementById('link').value='';document.getElementById('link').focus();">
+    ×
+  </button>
+</div>
+
 
   <button id="start"
     onclick="translateVideo()">
