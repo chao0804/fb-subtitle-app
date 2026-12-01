@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>影片字幕翻譯 V4.1</title>
+<title>影片字幕翻譯 V4.2</title>
 
 <style>
 * {
@@ -68,8 +68,6 @@ button {
   cursor: pointer;
 }
 
-/* V4.1 叉叉垂直置中修正 */
-
 button.clear {
   position: absolute;
   right: 8px;
@@ -133,7 +131,18 @@ video::cue(.zh) {
   color: #ffe45c;
 }
 
+/* TikTok 播放器 */
+
+#ttBox {
+  display: none;
+  position: relative;
+  background: black;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
 #ttFrame {
+  display: block;
   width: 100%;
   height: min(65vh, 650px);
   min-height: 320px;
@@ -141,31 +150,25 @@ video::cue(.zh) {
   background: black;
 }
 
-#ttBox {
-  display: none;
-  background: black;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
 #captionBox {
-  min-height: 100px;
+  min-height: 90px;
   background: #000;
   padding: 12px;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 #zhCaption {
   color: #ffe45c;
   font-size: 20px;
-  line-height: 1.5;
+  line-height: 1.45;
   font-weight: 600;
 }
 
 #originalCaption {
   color: white;
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.45;
   margin-top: 5px;
 }
 
@@ -182,30 +185,71 @@ video::cue(.zh) {
   background: #334155;
 }
 
+/* V4.2 自訂滿版播放 */
+
 #ttBox.expanded {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 99999;
   border-radius: 0;
   display: flex !important;
   flex-direction: column;
+  background: #000;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-#ttBox.expanded iframe {
-  flex: 1;
+#ttBox.expanded #ttFrame {
+  flex: 1 1 auto;
+  width: 100%;
   height: 0;
   min-height: 0;
+  max-height: none;
 }
 
-#closeExpanded {
+#ttBox.expanded #captionBox {
+  flex: 0 0 auto;
+  min-height: 80px;
+  max-height: 32dvh;
+  overflow-y: auto;
+  background: #000;
+  padding: 12px 18px;
+}
+
+#ttBox.expanded #zhCaption {
+  font-size: clamp(19px, 3vw, 30px);
+}
+
+#ttBox.expanded #originalCaption {
+  font-size: clamp(14px, 2vw, 22px);
+}
+
+#expandedToolbar {
   display: none;
-  background: #334155;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #111827;
 }
 
-#ttBox.expanded #closeExpanded {
-  display: block;
+#ttBox.expanded #expandedToolbar {
+  display: flex;
+}
+
+#expandedToolbar button {
+  background: #334155;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+#expandedToolbar span {
+  color: #94a3b8;
+  font-size: 12px;
 }
 
 #transcriptCard {
@@ -226,6 +270,25 @@ video::cue(.zh) {
   font-size: 13px;
   line-height: 1.6;
 }
+
+@media (orientation: landscape) {
+
+  #ttBox.expanded #captionBox {
+    min-height: 65px;
+    max-height: 35dvh;
+    padding: 6px 18px;
+  }
+
+  #ttBox.expanded #zhCaption {
+    font-size: clamp(18px, 2.6vw, 25px);
+  }
+
+  #ttBox.expanded #originalCaption {
+    font-size: clamp(13px, 1.8vw, 18px);
+  }
+
+}
+
 </style>
 </head>
 
@@ -235,7 +298,7 @@ video::cue(.zh) {
 <h1>影片字幕翻譯</h1>
 
 <p class="version">
-V4.1 · Facebook / TikTok
+V4.2 · Facebook / TikTok
 </p>
 
 <div class="card">
@@ -288,19 +351,31 @@ V4.1 · Facebook / TikTok
 
   <div id="ttBox">
 
-    <button id="closeExpanded">
-      離開放大模式
-    </button>
+    <div id="expandedToolbar">
+
+      <button id="closeExpanded">
+        ✕ 離開滿版
+      </button>
+
+      <span>TikTok</span>
+
+      <button id="expandedCaptionBtn">
+        雙語字幕
+      </button>
+
+    </div>
 
     <iframe id="ttFrame"
       title="TikTok Player"
-      allow="autoplay; encrypted-media; fullscreen"
-      allowfullscreen>
+      allow="autoplay; encrypted-media; fullscreen 'none'">
     </iframe>
 
     <div id="captionBox">
+
       <div id="zhCaption"></div>
+
       <div id="originalCaption"></div>
+
     </div>
 
   </div>
@@ -313,10 +388,6 @@ V4.1 · Facebook / TikTok
 
     <button id="captionBtn">
       雙語字幕
-    </button>
-
-    <button id="originalBtn">
-      原始影片
     </button>
 
   </div>
@@ -345,6 +416,7 @@ V4.1 · Facebook / TikTok
 
 <p class="hint">
 TikTok 優先取得原生字幕，減少語音辨識額度。
+請使用網頁的放大播放功能，以保留雙語字幕。
 部分私人、年齡限制或禁止嵌入的影片可能無法播放。
 </p>
 
@@ -352,7 +424,7 @@ TikTok 優先取得原生字幕，減少語音辨識額度。
 
 <script>
 
-const VERSION = 'V4.1';
+const VERSION = 'V4.2';
 
 const API =
   'https://fb-subtitle-api.jjw01010.workers.dev/';
@@ -387,13 +459,19 @@ let busy = false;
 
 let activeRequest = 0;
 
+let savedScroll = 0;
+
 function status(text) {
+
   $('status').textContent = text;
+
 }
 
 function hostMatch(host, domain) {
+
   return host === domain ||
     host.endsWith('.' + domain);
+
 }
 
 function getPlatform(url) {
@@ -511,6 +589,11 @@ function updateCaption(t) {
       ? s.en
       : '';
 
+  $('captionBox').style.display =
+    captionMode === 'off'
+      ? 'none'
+      : 'block';
+
 }
 
 function createVtt() {
@@ -605,8 +688,45 @@ function attachFacebookCaptions() {
   track.track.mode = 'showing';
 
   track.addEventListener('load', () => {
+
     track.track.mode = 'showing';
+
   });
+
+}
+
+function closeExpanded() {
+
+  const box = $('ttBox');
+
+  const wasExpanded =
+    box.classList.contains('expanded');
+
+  box.classList.remove('expanded');
+
+  document.body.style.overflow = '';
+
+  document.documentElement.style.overflow = '';
+
+  if (wasExpanded) {
+
+    window.scrollTo(0, savedScroll);
+
+  }
+
+}
+
+function openExpanded() {
+
+  savedScroll = window.scrollY;
+
+  $('ttBox').classList.add('expanded');
+
+  document.body.style.overflow = 'hidden';
+
+  document.documentElement.style.overflow = 'hidden';
+
+  updateCaption(currentTime);
 
 }
 
@@ -614,11 +734,11 @@ function resetPlayer() {
 
   currentPlatform = '';
 
+  video.onerror = null;
+
   video.pause();
 
   video.removeAttribute('src');
-
-  video.onerror = null;
 
   removeTracks();
 
@@ -626,11 +746,7 @@ function resetPlayer() {
 
   iframe.src = 'about:blank';
 
-  $('ttBox').classList.remove(
-    'expanded'
-  );
-
-  document.body.style.overflow = '';
+  closeExpanded();
 
   $('ttBox').style.display = 'none';
 
@@ -670,6 +786,15 @@ function openTikTok(data) {
 
   $('ttBox').style.display = 'block';
 
+  iframe.removeAttribute(
+    'allowfullscreen'
+  );
+
+  iframe.setAttribute(
+    'allow',
+    "autoplay; encrypted-media; fullscreen 'none'"
+  );
+
   const options =
     new URLSearchParams({
       controls: '1',
@@ -691,6 +816,9 @@ function openTikTok(data) {
 
   $('playerCard').style.display =
     'block';
+
+  $('expandBtn').textContent =
+    '滿版播放（保留字幕）';
 
   updateCaption(0);
 
@@ -721,6 +849,9 @@ function openFacebook(data) {
 
   $('playerCard').style.display =
     'block';
+
+  $('expandBtn').textContent =
+    '全螢幕播放';
 
   video.onerror = () => {
 
@@ -776,9 +907,13 @@ window.addEventListener(
     if (typeof data === 'string') {
 
       try {
+
         data = JSON.parse(data);
+
       } catch {
+
         return;
+
       }
 
     }
@@ -833,7 +968,7 @@ window.addEventListener(
       status(
         'TikTok 播放器回報錯誤：' +
         String(error) +
-        '。可使用原始影片按鈕。'
+        '。已取得的字幕仍可閱讀。'
       );
 
     }
@@ -964,11 +1099,15 @@ async function start(resume = false) {
     const cache =
       data.cached ? ' · 快取' : '';
 
+    const progress =
+      data.progress ??
+      (data.complete ? 100 : 0);
+
     status(
       source +
       cache +
       ' · 翻譯完成 ' +
-      (data.progress ?? 0) +
+      progress +
       '% · 請按播放'
     );
 
@@ -1031,7 +1170,7 @@ $('clearBtn').onclick = () => {
 
 };
 
-$('captionBtn').onclick = () => {
+function toggleCaption() {
 
   captionMode =
     captionMode === 'dual'
@@ -1040,12 +1179,18 @@ $('captionBtn').onclick = () => {
         ? 'off'
         : 'dual';
 
-  $('captionBtn').textContent =
+  const label =
     captionMode === 'dual'
       ? '雙語字幕'
       : captionMode === 'zh'
         ? '中文字幕'
         : '關閉字幕';
+
+  $('captionBtn').textContent =
+    label;
+
+  $('expandedCaptionBtn').textContent =
+    label;
 
   if (
     currentPlatform === 'tiktok'
@@ -1059,7 +1204,13 @@ $('captionBtn').onclick = () => {
 
   }
 
-};
+}
+
+$('captionBtn').onclick =
+  toggleCaption;
+
+$('expandedCaptionBtn').onclick =
+  toggleCaption;
 
 $('expandBtn').onclick = async () => {
 
@@ -1067,12 +1218,7 @@ $('expandBtn').onclick = async () => {
     currentPlatform === 'tiktok'
   ) {
 
-    $('ttBox').classList.add(
-      'expanded'
-    );
-
-    document.body.style.overflow =
-      'hidden';
+    openExpanded();
 
     return;
 
@@ -1111,29 +1257,21 @@ $('expandBtn').onclick = async () => {
 
 };
 
-$('closeExpanded').onclick = () => {
+$('closeExpanded').onclick =
+  closeExpanded;
 
-  $('ttBox').classList.remove(
-    'expanded'
-  );
+document.addEventListener(
+  'keydown',
+  event => {
 
-  document.body.style.overflow = '';
+    if (event.key === 'Escape') {
 
-};
+      closeExpanded();
 
-$('originalBtn').onclick = () => {
-
-  if (getPlatform(currentUrl)) {
-
-    window.open(
-      currentUrl,
-      '_blank',
-      'noopener,noreferrer'
-    );
+    }
 
   }
-
-};
+);
 
 $('copyBtn').onclick = async () => {
 
