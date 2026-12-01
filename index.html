@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>影片字幕翻譯 V4.2</title>
+<title>影片字幕翻譯 V4.4</title>
 
 <style>
 * {
@@ -115,7 +115,10 @@ button:disabled {
   display: none;
 }
 
+/* Facebook 播放器 */
+
 video {
+  display: block;
   width: 100%;
   max-height: 75vh;
   background: black;
@@ -150,12 +153,28 @@ video::cue(.zh) {
   background: black;
 }
 
+/* 永久雙語字幕 */
+
 #captionBox {
-  min-height: 90px;
+  display: block;
+  width: 100%;
+  height: 130px;
+  min-height: 130px;
+  max-height: 130px;
   background: #000;
-  padding: 12px;
+  padding: 12px 16px;
   text-align: center;
+  overflow-y: auto;
+  overflow-x: hidden;
   overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+#captionContent {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 #zhCaption {
@@ -172,85 +191,7 @@ video::cue(.zh) {
   margin-top: 5px;
 }
 
-.toolbar {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-  flex-wrap: wrap;
-}
-
-.toolbar button {
-  flex: 1;
-  font-size: 14px;
-  background: #334155;
-}
-
-/* V4.2 自訂滿版播放 */
-
-#ttBox.expanded {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  z-index: 99999;
-  border-radius: 0;
-  display: flex !important;
-  flex-direction: column;
-  background: #000;
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-#ttBox.expanded #ttFrame {
-  flex: 1 1 auto;
-  width: 100%;
-  height: 0;
-  min-height: 0;
-  max-height: none;
-}
-
-#ttBox.expanded #captionBox {
-  flex: 0 0 auto;
-  min-height: 80px;
-  max-height: 32dvh;
-  overflow-y: auto;
-  background: #000;
-  padding: 12px 18px;
-}
-
-#ttBox.expanded #zhCaption {
-  font-size: clamp(19px, 3vw, 30px);
-}
-
-#ttBox.expanded #originalCaption {
-  font-size: clamp(14px, 2vw, 22px);
-}
-
-#expandedToolbar {
-  display: none;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 12px;
-  background: #111827;
-}
-
-#ttBox.expanded #expandedToolbar {
-  display: flex;
-}
-
-#expandedToolbar button {
-  background: #334155;
-  padding: 10px 14px;
-  font-size: 14px;
-}
-
-#expandedToolbar span {
-  color: #94a3b8;
-  font-size: 12px;
-}
+/* 翻譯文字區域 */
 
 #transcriptCard {
   display: none;
@@ -265,26 +206,47 @@ video::cue(.zh) {
   overflow-y: auto;
 }
 
+.toolbar {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.toolbar button {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  font-size: 14px;
+  background: #334155;
+  padding: 8px;
+}
+
 .hint {
   color: #94a3b8;
   font-size: 13px;
   line-height: 1.6;
 }
 
-@media (orientation: landscape) {
+@media (max-width: 480px) {
 
-  #ttBox.expanded #captionBox {
-    min-height: 65px;
-    max-height: 35dvh;
-    padding: 6px 18px;
+  main {
+    padding: 12px;
   }
 
-  #ttBox.expanded #zhCaption {
-    font-size: clamp(18px, 2.6vw, 25px);
+  .card {
+    padding: 12px;
   }
 
-  #ttBox.expanded #originalCaption {
-    font-size: clamp(13px, 1.8vw, 18px);
+  #captionBox {
+    padding: 10px;
+  }
+
+  #zhCaption {
+    font-size: 18px;
+  }
+
+  #originalCaption {
+    font-size: 14px;
   }
 
 }
@@ -293,12 +255,13 @@ video::cue(.zh) {
 </head>
 
 <body>
+
 <main>
 
 <h1>影片字幕翻譯</h1>
 
 <p class="version">
-V4.2 · Facebook / TikTok
+V4.4 · Facebook / TikTok
 </p>
 
 <div class="card">
@@ -336,7 +299,7 @@ V4.2 · Facebook / TikTok
   </button>
 
   <div id="status">
-    支援英文、日文、韓文及其他語言自動辨識
+    支援多國語言自動辨識及繁體中文翻譯
   </div>
 
 </div>
@@ -351,20 +314,6 @@ V4.2 · Facebook / TikTok
 
   <div id="ttBox">
 
-    <div id="expandedToolbar">
-
-      <button id="closeExpanded">
-        ✕ 離開滿版
-      </button>
-
-      <span>TikTok</span>
-
-      <button id="expandedCaptionBtn">
-        雙語字幕
-      </button>
-
-    </div>
-
     <iframe id="ttFrame"
       title="TikTok Player"
       allow="autoplay; encrypted-media; fullscreen 'none'">
@@ -372,23 +321,15 @@ V4.2 · Facebook / TikTok
 
     <div id="captionBox">
 
-      <div id="zhCaption"></div>
+      <div id="captionContent">
 
-      <div id="originalCaption"></div>
+        <div id="zhCaption"></div>
+
+        <div id="originalCaption"></div>
+
+      </div>
 
     </div>
-
-  </div>
-
-  <div class="toolbar">
-
-    <button id="expandBtn">
-      放大播放
-    </button>
-
-    <button id="captionBtn">
-      雙語字幕
-    </button>
 
   </div>
 
@@ -415,8 +356,8 @@ V4.2 · Facebook / TikTok
 </div>
 
 <p class="hint">
-TikTok 優先取得原生字幕，減少語音辨識額度。
-請使用網頁的放大播放功能，以保留雙語字幕。
+自動顯示繁體中文與原文雙語字幕。
+TikTok 優先使用原生字幕，節省 AI 辨識額度。
 部分私人、年齡限制或禁止嵌入的影片可能無法播放。
 </p>
 
@@ -424,7 +365,7 @@ TikTok 優先取得原生字幕，減少語音辨識額度。
 
 <script>
 
-const VERSION = 'V4.2';
+const VERSION = 'V4.4';
 
 const API =
   'https://fb-subtitle-api.jjw01010.workers.dev/';
@@ -449,8 +390,6 @@ let currentPlatform = '';
 
 let subtitles = [];
 
-let captionMode = 'dual';
-
 let subtitleBlob = null;
 
 let currentTime = 0;
@@ -459,7 +398,7 @@ let busy = false;
 
 let activeRequest = 0;
 
-let savedScroll = 0;
+let lastCaption = null;
 
 function status(text) {
 
@@ -571,6 +510,8 @@ function normalizeSubtitles(data) {
 
 }
 
+/* TikTok 永遠顯示雙語字幕 */
+
 function updateCaption(t) {
 
   currentTime = t;
@@ -579,47 +520,48 @@ function updateCaption(t) {
     t >= x.start && t < x.end
   );
 
-  $('zhCaption').textContent =
-    s && captionMode !== 'off'
-      ? s.zh
-      : '';
+  const zh = s ? s.zh : '';
 
-  $('originalCaption').textContent =
-    s && captionMode === 'dual'
-      ? s.en
-      : '';
+  const original = s ? s.en : '';
 
-  $('captionBox').style.display =
-    captionMode === 'off'
-      ? 'none'
-      : 'block';
+  if ($('zhCaption').textContent !== zh) {
+
+    $('zhCaption').textContent = zh;
+
+  }
+
+  if (
+    $('originalCaption').textContent !== original
+  ) {
+
+    $('originalCaption').textContent =
+      original;
+
+  }
+
+  if (lastCaption !== s) {
+
+    $('captionBox').scrollTop = 0;
+
+    lastCaption = s;
+
+  }
 
 }
+
+/* Facebook 雙語 WebVTT 字幕 */
 
 function createVtt() {
 
   return 'WEBVTT\n\n' +
     subtitles.map((s, i) => {
 
-      const lines = [];
-
-      if (captionMode !== 'off') {
-
-        lines.push(
-          '<c.zh>' +
-          safeText(s.zh) +
-          '</c>'
-        );
-
-      }
-
-      if (captionMode === 'dual') {
-
-        lines.push(
-          safeText(s.en)
-        );
-
-      }
+      const lines = [
+        '<c.zh>' +
+        safeText(s.zh) +
+        '</c>',
+        safeText(s.en)
+      ];
 
       return (
         i + 1
@@ -637,7 +579,13 @@ function createVtt() {
 function removeTracks() {
 
   video.querySelectorAll('track')
-    .forEach(t => t.remove());
+    .forEach(t => {
+
+      t.track.mode = 'disabled';
+
+      t.remove();
+
+    });
 
   if (subtitleBlob) {
 
@@ -655,10 +603,7 @@ function attachFacebookCaptions() {
 
   removeTracks();
 
-  if (
-    captionMode === 'off' ||
-    !subtitles.length
-  ) {
+  if (!subtitles.length) {
     return;
   }
 
@@ -675,7 +620,7 @@ function attachFacebookCaptions() {
 
   track.kind = 'subtitles';
 
-  track.label = '繁體中文';
+  track.label = '繁體中文 / 原文';
 
   track.srclang = 'zh-Hant';
 
@@ -689,44 +634,13 @@ function attachFacebookCaptions() {
 
   track.addEventListener('load', () => {
 
-    track.track.mode = 'showing';
+    if (track.isConnected) {
+
+      track.track.mode = 'showing';
+
+    }
 
   });
-
-}
-
-function closeExpanded() {
-
-  const box = $('ttBox');
-
-  const wasExpanded =
-    box.classList.contains('expanded');
-
-  box.classList.remove('expanded');
-
-  document.body.style.overflow = '';
-
-  document.documentElement.style.overflow = '';
-
-  if (wasExpanded) {
-
-    window.scrollTo(0, savedScroll);
-
-  }
-
-}
-
-function openExpanded() {
-
-  savedScroll = window.scrollY;
-
-  $('ttBox').classList.add('expanded');
-
-  document.body.style.overflow = 'hidden';
-
-  document.documentElement.style.overflow = 'hidden';
-
-  updateCaption(currentTime);
 
 }
 
@@ -746,8 +660,6 @@ function resetPlayer() {
 
   iframe.src = 'about:blank';
 
-  closeExpanded();
-
   $('ttBox').style.display = 'none';
 
   $('playerCard').style.display = 'none';
@@ -764,9 +676,13 @@ function resetPlayer() {
 
   currentTime = 0;
 
+  lastCaption = null;
+
   subtitles = [];
 
 }
+
+/* TikTok 官方播放器 */
 
 function openTikTok(data) {
 
@@ -817,12 +733,11 @@ function openTikTok(data) {
   $('playerCard').style.display =
     'block';
 
-  $('expandBtn').textContent =
-    '滿版播放（保留字幕）';
-
   updateCaption(0);
 
 }
+
+/* Facebook 播放器 */
 
 function openFacebook(data) {
 
@@ -849,9 +764,6 @@ function openFacebook(data) {
 
   $('playerCard').style.display =
     'block';
-
-  $('expandBtn').textContent =
-    '全螢幕播放';
 
   video.onerror = () => {
 
@@ -888,6 +800,8 @@ function openFacebook(data) {
   attachFacebookCaptions();
 
 }
+
+/* TikTok 字幕時間同步 */
 
 window.addEventListener(
   'message',
@@ -975,6 +889,8 @@ window.addEventListener(
 
   }
 );
+
+/* 開始翻譯及斷點續翻 */
 
 async function start(resume = false) {
 
@@ -1148,6 +1064,8 @@ $('startBtn').onclick = () =>
 $('resumeBtn').onclick = () =>
   start(true);
 
+/* 清除網址 */
+
 $('clearBtn').onclick = () => {
 
   activeRequest++;
@@ -1170,108 +1088,7 @@ $('clearBtn').onclick = () => {
 
 };
 
-function toggleCaption() {
-
-  captionMode =
-    captionMode === 'dual'
-      ? 'zh'
-      : captionMode === 'zh'
-        ? 'off'
-        : 'dual';
-
-  const label =
-    captionMode === 'dual'
-      ? '雙語字幕'
-      : captionMode === 'zh'
-        ? '中文字幕'
-        : '關閉字幕';
-
-  $('captionBtn').textContent =
-    label;
-
-  $('expandedCaptionBtn').textContent =
-    label;
-
-  if (
-    currentPlatform === 'tiktok'
-  ) {
-
-    updateCaption(currentTime);
-
-  } else {
-
-    attachFacebookCaptions();
-
-  }
-
-}
-
-$('captionBtn').onclick =
-  toggleCaption;
-
-$('expandedCaptionBtn').onclick =
-  toggleCaption;
-
-$('expandBtn').onclick = async () => {
-
-  if (
-    currentPlatform === 'tiktok'
-  ) {
-
-    openExpanded();
-
-    return;
-
-  }
-
-  try {
-
-    if (
-      typeof video.webkitEnterFullscreen
-        === 'function'
-    ) {
-
-      video.webkitEnterFullscreen();
-
-    } else if (
-      video.requestFullscreen
-    ) {
-
-      await video.requestFullscreen();
-
-    } else {
-
-      status(
-        '瀏覽器不支援全螢幕功能'
-      );
-
-    }
-
-  } catch {
-
-    status(
-      '請使用播放器內的全螢幕按鈕'
-    );
-
-  }
-
-};
-
-$('closeExpanded').onclick =
-  closeExpanded;
-
-document.addEventListener(
-  'keydown',
-  event => {
-
-    if (event.key === 'Escape') {
-
-      closeExpanded();
-
-    }
-
-  }
-);
+/* 複製繁體中文翻譯 */
 
 $('copyBtn').onclick = async () => {
 
